@@ -23,5 +23,13 @@ curl --fail --location --silent --show-error \
   'https://p2.music.126.net/6MhAiNsF-Je1DtG15nY5ug==/109951164497419892.jpg?param=2048y2048' \
   -o "$WORK/cover.jpg"
 export SIMCTL_CHILD_ARTWORK_VIDEO_URL="$ARTWORK_VIDEO_URL"
-xcrun simctl spawn "$DEVICE_ID" "$WORK/validate-artwork" \
-  "$WORK/cover.jpg" "$WORK/diagnostics.txt"
+if xcrun simctl spawn "$DEVICE_ID" "$WORK/validate-artwork" \
+  "$WORK/cover.jpg" "$WORK/diagnostics.txt"; then
+  exit 0
+else
+  RESULT=$?
+  xcrun simctl spawn "$DEVICE_ID" log show --last 5m --style compact \
+    --predicate 'subsystem == "moye.MeloX"' > "$WORK/diagnostics.txt"
+  cat "$WORK/diagnostics.txt"
+  exit "$RESULT"
+fi
