@@ -26,6 +26,10 @@ struct ArtworkRuntimeValidation {
         }
         let size = try await track.load(.naturalSize)
         let duration = try await asset.load(.duration)
+        let earlyReport = try await AnimatedArtworkDiagnostics.shared.export()
+        let earlyText = try String(contentsOf: earlyReport, encoding: .utf8)
+        try earlyText.write(toFile: CommandLine.arguments[2], atomically: true, encoding: .utf8)
+        FileHandle.standardOutput.write(Data("Output: \(size), duration=\(duration.seconds)\n\(earlyText)\n".utf8))
         precondition(size == CGSize(width: 1_440, height: 1_920))
         precondition(abs(duration.seconds - 4) < 0.1)
         let generator = AVAssetImageGenerator(asset: asset)
