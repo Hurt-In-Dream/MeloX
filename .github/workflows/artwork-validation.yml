@@ -1,0 +1,72 @@
+name: Validate Lock Screen Artwork
+
+on:
+  push:
+    branches:
+      - ci/ios-fullscreen-lockscreen-artwork
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artwork-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.platform == 'ios' && 'xcode-27' || 'macos-26' }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ios, macos]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          for candidate in /Applications/Xcode_27.1.app /Applications/Xcode_27.1.0.app /Applications/Xcode.app; do
+            if [[ -d "${candidate}" ]]; then
+              sudo xcode-select -s "${candidate}/Contents/Developer"
+              break
+            fi
+          done
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Build unsigned application
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          if [[ "$PLATFORM" == ios ]]; then
+            BUILD_SCRIPT=build_ios_unsigned.sh
+          else
+            BUILD_SCRIPT=build_macos_dmg.sh
+          fi
+          bash "$BUILD_SCRIPT" 2>&1 | tee build-output.log
+
+      - name: Save build logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: artwork-${{ matrix.platform }}-logs
+          path: build-output.log
+          if-no-files-found: ignore
+
+      - name: Save unsigned application
+        uses: actions/upload-artifact@v7
+        with:
+          name: artwork-${{ matrix.platform }}-unsigned
+          path: |
+            build/MeloX-iOS-unsigned.ipa
+            build/MeloX-macOS-*.dmg
+          if-no-files-found: error
+          retention-days: 7
