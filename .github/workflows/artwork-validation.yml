@@ -5,6 +5,11 @@ on:
     branches:
       - ci/ios-fullscreen-lockscreen-artwork
   workflow_dispatch:
+    inputs:
+      artwork_video_url:
+        description: Real artwork video URL for simulator validation
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -39,6 +44,20 @@ jobs:
           done
           xcodebuild -version
           xcodebuild -showsdks
+
+      - name: Validate real artwork on iOS simulator
+        if: matrix.platform == 'ios' && inputs.artwork_video_url != ''
+        env:
+          ARTWORK_VIDEO_URL: ${{ inputs.artwork_video_url }}
+        run: bash .github/scripts/artwork-runtime.sh
+
+      - name: Save artwork runtime diagnostics
+        if: always() && matrix.platform == 'ios' && inputs.artwork_video_url != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: artwork-runtime-diagnostics
+          path: build/artwork-runtime/diagnostics.txt
+          if-no-files-found: ignore
 
       - name: Build unsigned application
         shell: bash
