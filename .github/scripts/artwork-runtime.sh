@@ -13,7 +13,6 @@ trap 'xcrun simctl shutdown "$DEVICE_ID"' EXIT
 SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
 xcrun swiftc -parse-as-library -sdk "$SDK" \
   -target "$(uname -m)-apple-ios26.0-simulator" \
-  MeloX/Core/Artwork/AnimatedArtworkDiagnostics.swift \
   MeloX/Core/Artwork/AnimatedArtworkStore.swift \
   MeloX/Core/Artwork/AnimatedArtworkRequest.swift \
   MeloX/Core/Artwork/StaticArtworkVideoEncoder.swift \
